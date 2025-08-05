@@ -14,7 +14,173 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      food_entries: {
+        Row: {
+          calories: number
+          carbs: number | null
+          created_at: string
+          fat: number | null
+          food_description: string
+          food_id: string | null
+          id: string
+          logged_date: string
+          meal_type: string
+          protein: number | null
+          quantity_grams: number
+          user_id: string
+        }
+        Insert: {
+          calories: number
+          carbs?: number | null
+          created_at?: string
+          fat?: number | null
+          food_description: string
+          food_id?: string | null
+          id?: string
+          logged_date?: string
+          meal_type: string
+          protein?: number | null
+          quantity_grams: number
+          user_id: string
+        }
+        Update: {
+          calories?: number
+          carbs?: number | null
+          created_at?: string
+          fat?: number | null
+          food_description?: string
+          food_id?: string | null
+          id?: string
+          logged_date?: string
+          meal_type?: string
+          protein?: number | null
+          quantity_grams?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_entries_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      foods: {
+        Row: {
+          brand_name: string | null
+          calories_per_100g: number | null
+          carbs_per_100g: number | null
+          created_at: string
+          description: string
+          fat_per_100g: number | null
+          fdc_id: string | null
+          fiber_per_100g: number | null
+          id: string
+          protein_per_100g: number | null
+          sodium_per_100g: number | null
+          sugar_per_100g: number | null
+        }
+        Insert: {
+          brand_name?: string | null
+          calories_per_100g?: number | null
+          carbs_per_100g?: number | null
+          created_at?: string
+          description: string
+          fat_per_100g?: number | null
+          fdc_id?: string | null
+          fiber_per_100g?: number | null
+          id?: string
+          protein_per_100g?: number | null
+          sodium_per_100g?: number | null
+          sugar_per_100g?: number | null
+        }
+        Update: {
+          brand_name?: string | null
+          calories_per_100g?: number | null
+          carbs_per_100g?: number | null
+          created_at?: string
+          description?: string
+          fat_per_100g?: number | null
+          fdc_id?: string | null
+          fiber_per_100g?: number | null
+          id?: string
+          protein_per_100g?: number | null
+          sodium_per_100g?: number | null
+          sugar_per_100g?: number | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          activity_level: string | null
+          carbs_goal: number | null
+          created_at: string
+          daily_calorie_goal: number | null
+          email: string | null
+          fat_goal: number | null
+          height_cm: number | null
+          id: string
+          protein_goal: number | null
+          updated_at: string
+          user_id: string
+          username: string | null
+        }
+        Insert: {
+          activity_level?: string | null
+          carbs_goal?: number | null
+          created_at?: string
+          daily_calorie_goal?: number | null
+          email?: string | null
+          fat_goal?: number | null
+          height_cm?: number | null
+          id?: string
+          protein_goal?: number | null
+          updated_at?: string
+          user_id: string
+          username?: string | null
+        }
+        Update: {
+          activity_level?: string | null
+          carbs_goal?: number | null
+          created_at?: string
+          daily_calorie_goal?: number | null
+          email?: string | null
+          fat_goal?: number | null
+          height_cm?: number | null
+          id?: string
+          protein_goal?: number | null
+          updated_at?: string
+          user_id?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      weight_entries: {
+        Row: {
+          created_at: string
+          id: string
+          recorded_date: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          recorded_date?: string
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recorded_date?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

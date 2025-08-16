@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "13.0.4"
@@ -115,45 +115,60 @@ export type Database = {
       profiles: {
         Row: {
           activity_level: string | null
+          age: number | null
           carbs_goal: number | null
           created_at: string
           daily_calorie_goal: number | null
           email: string | null
           fat_goal: number | null
+          gender: string | null
           height_cm: number | null
           id: string
           protein_goal: number | null
           updated_at: string
           user_id: string
           username: string | null
+          weight_change_rate: number | null
+          weight_goal: string | null
+          weight_kg: number | null
         }
         Insert: {
           activity_level?: string | null
+          age?: number | null
           carbs_goal?: number | null
           created_at?: string
           daily_calorie_goal?: number | null
           email?: string | null
           fat_goal?: number | null
+          gender?: string | null
           height_cm?: number | null
           id?: string
           protein_goal?: number | null
           updated_at?: string
           user_id: string
           username?: string | null
+          weight_change_rate?: number | null
+          weight_goal?: string | null
+          weight_kg?: number | null
         }
         Update: {
           activity_level?: string | null
+          age?: number | null
           carbs_goal?: number | null
           created_at?: string
           daily_calorie_goal?: number | null
           email?: string | null
           fat_goal?: number | null
+          gender?: string | null
           height_cm?: number | null
           id?: string
           protein_goal?: number | null
           updated_at?: string
           user_id?: string
           username?: string | null
+          weight_change_rate?: number | null
+          weight_goal?: string | null
+          weight_kg?: number | null
         }
         Relationships: []
       }

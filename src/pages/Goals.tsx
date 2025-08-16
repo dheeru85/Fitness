@@ -15,7 +15,12 @@ interface UserProfile {
   carbs_goal: number;
   fat_goal: number;
   height_cm?: number;
+  weight_kg?: number;
+  age?: number;
+  gender?: string;
   activity_level: string;
+  weight_goal: string; // 'lose', 'maintain', 'gain'
+  weight_change_rate: number; // pounds per week
 }
 
 const Goals = () => {
@@ -26,7 +31,12 @@ const Goals = () => {
     carbs_goal: 250,
     fat_goal: 65,
     height_cm: 170,
-    activity_level: 'sedentary'
+    weight_kg: 70,
+    age: 30,
+    gender: 'male',
+    activity_level: 'sedentary',
+    weight_goal: 'maintain',
+    weight_change_rate: 0.5
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,7 +63,12 @@ const Goals = () => {
         carbs_goal: data.carbs_goal || 250,
         fat_goal: data.fat_goal || 65,
         height_cm: data.height_cm || 170,
-        activity_level: data.activity_level || 'sedentary'
+        weight_kg: data.weight_kg || 70,
+        age: data.age || 30,
+        gender: data.gender || 'male',
+        activity_level: data.activity_level || 'sedentary',
+        weight_goal: data.weight_goal || 'maintain',
+        weight_change_rate: data.weight_change_rate || 0.5
       });
     }
     setLoading(false);
@@ -73,7 +88,12 @@ const Goals = () => {
           carbs_goal: profile.carbs_goal,
           fat_goal: profile.fat_goal,
           height_cm: profile.height_cm,
-          activity_level: profile.activity_level
+          weight_kg: profile.weight_kg,
+          age: profile.age,
+          gender: profile.gender,
+          activity_level: profile.activity_level,
+          weight_goal: profile.weight_goal,
+          weight_change_rate: profile.weight_change_rate
         });
 
       if (error) throw error;
@@ -94,11 +114,15 @@ const Goals = () => {
   };
 
   const calculateRecommendedCalories = () => {
-    if (!profile.height_cm) return 2000;
+    if (!profile.height_cm || !profile.weight_kg || !profile.age) return 2000;
     
-    // Simplified BMR calculation (Mifflin-St Jeor equation approximation)
-    // This is a basic estimation - real apps would ask for weight, age, gender
-    const bmr = 1500 + (profile.height_cm - 160) * 10;
+    // Mifflin-St Jeor Equation for BMR
+    let bmr;
+    if (profile.gender === 'male') {
+      bmr = 10 * profile.weight_kg + 6.25 * profile.height_cm - 5 * profile.age + 5;
+    } else {
+      bmr = 10 * profile.weight_kg + 6.25 * profile.height_cm - 5 * profile.age - 161;
+    }
     
     const activityMultipliers = {
       sedentary: 1.2,
@@ -108,16 +132,32 @@ const Goals = () => {
       extremely_active: 1.9
     };
     
-    return Math.round(bmr * (activityMultipliers[profile.activity_level as keyof typeof activityMultipliers] || 1.2));
+    const maintenanceCalories = bmr * (activityMultipliers[profile.activity_level as keyof typeof activityMultipliers] || 1.2);
+    
+    // Adjust for weight goal (1 lb = 3500 calories)
+    let calorieAdjustment = 0;
+    if (profile.weight_goal === 'lose') {
+      calorieAdjustment = -(profile.weight_change_rate * 3500) / 7; // Daily deficit
+    } else if (profile.weight_goal === 'gain') {
+      calorieAdjustment = (profile.weight_change_rate * 3500) / 7; // Daily surplus
+    }
+    
+    return Math.round(maintenanceCalories + calorieAdjustment);
   };
 
   const suggestOptimalMacros = () => {
-    const calories = profile.daily_calorie_goal;
+    const calories = calculateRecommendedCalories();
     return {
       protein: Math.round(calories * 0.25 / 4), // 25% of calories, 4 cal/g
       carbs: Math.round(calories * 0.45 / 4),   // 45% of calories, 4 cal/g  
       fat: Math.round(calories * 0.30 / 9)      // 30% of calories, 9 cal/g
     };
+  };
+
+  // Update daily calorie goal when other fields change
+  const updateCalorieGoal = () => {
+    const recommended = calculateRecommendedCalories();
+    setProfile(prev => ({ ...prev, daily_calorie_goal: recommended }));
   };
 
   const recommended = suggestOptimalMacros();
@@ -144,10 +184,36 @@ const Goals = () => {
             <Target className="h-5 w-5" />
             <span>Basic Information</span>
           </CardTitle>
-          <CardDescription>Tell us about yourself to get better recommendations</CardDescription>
+          <CardDescription>Tell us about yourself to get personalized recommendations</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="age">Age</Label>
+              <Input
+                id="age"
+                type="number"
+                value={profile.age || ''}
+                onChange={(e) => setProfile({ ...profile, age: Number(e.target.value) })}
+                placeholder="30"
+                min="10"
+                max="120"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="gender">Gender</Label>
+              <Select value={profile.gender} onValueChange={(value) => setProfile({ ...profile, gender: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="height">Height (cm)</Label>
               <Input
@@ -156,10 +222,25 @@ const Goals = () => {
                 value={profile.height_cm || ''}
                 onChange={(e) => setProfile({ ...profile, height_cm: Number(e.target.value) })}
                 placeholder="170"
+                min="100"
+                max="250"
               />
             </div>
             
             <div className="space-y-2">
+              <Label htmlFor="weight">Current Weight (kg)</Label>
+              <Input
+                id="weight"
+                type="number"
+                value={profile.weight_kg || ''}
+                onChange={(e) => setProfile({ ...profile, weight_kg: Number(e.target.value) })}
+                placeholder="70"
+                min="30"
+                max="300"
+              />
+            </div>
+            
+            <div className="space-y-2 md:col-span-2">
               <Label htmlFor="activity">Activity Level</Label>
               <Select value={profile.activity_level} onValueChange={(value) => setProfile({ ...profile, activity_level: value })}>
                 <SelectTrigger>
@@ -175,15 +256,71 @@ const Goals = () => {
               </Select>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Weight Goals */}
+      <Card className="shadow-soft">
+        <CardHeader>
+          <CardTitle>Weight Goals</CardTitle>
+          <CardDescription>What's your weight goal and how fast do you want to achieve it?</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="weight-goal">Goal</Label>
+              <Select value={profile.weight_goal} onValueChange={(value) => setProfile({ ...profile, weight_goal: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="lose">Lose Weight</SelectItem>
+                  <SelectItem value="maintain">Maintain Weight</SelectItem>
+                  <SelectItem value="gain">Gain Weight</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {profile.weight_goal !== 'maintain' && (
+              <div className="space-y-2">
+                <Label htmlFor="rate">Rate (lbs per week)</Label>
+                <Select 
+                  value={profile.weight_change_rate.toString()} 
+                  onValueChange={(value) => setProfile({ ...profile, weight_change_rate: Number(value) })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0.25">0.25 lbs/week (slow)</SelectItem>
+                    <SelectItem value="0.5">0.5 lbs/week (moderate)</SelectItem>
+                    <SelectItem value="1">1 lb/week (fast)</SelectItem>
+                    <SelectItem value="1.5">1.5 lbs/week (aggressive)</SelectItem>
+                    <SelectItem value="2">2 lbs/week (very aggressive)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
           
-          <div className="bg-muted p-4 rounded-lg">
-            <p className="text-sm">
-              <strong>Recommended daily calories:</strong> {calculateRecommendedCalories()} cal
-              <br />
-              <span className="text-muted-foreground text-xs">
-                Based on your height and activity level. Adjust as needed for your goals.
-              </span>
-            </p>
+          <div className="bg-primary/5 border border-primary/20 p-4 rounded-lg">
+            <h4 className="font-medium mb-2 text-primary">Your Personalized Plan</h4>
+            <div className="text-sm space-y-1">
+              <div><strong>Recommended daily calories:</strong> {calculateRecommendedCalories()} cal</div>
+              <div className="text-muted-foreground">
+                {profile.weight_goal === 'lose' && `${profile.weight_change_rate * 3500} calorie deficit per week`}
+                {profile.weight_goal === 'gain' && `${profile.weight_change_rate * 3500} calorie surplus per week`}
+                {profile.weight_goal === 'maintain' && 'Maintenance calories to keep current weight'}
+              </div>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="mt-3"
+              onClick={updateCalorieGoal}
+            >
+              Use Recommended Calories
+            </Button>
           </div>
         </CardContent>
       </Card>

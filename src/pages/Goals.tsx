@@ -154,11 +154,13 @@ const Goals = () => {
     };
   };
 
-  // Update daily calorie goal when other fields change
-  const updateCalorieGoal = () => {
-    const recommended = calculateRecommendedCalories();
-    setProfile(prev => ({ ...prev, daily_calorie_goal: recommended }));
-  };
+  // Automatically update calorie goal when profile changes
+  useEffect(() => {
+    if (profile.height_cm && profile.weight_kg && profile.age) {
+      const recommended = calculateRecommendedCalories();
+      setProfile(prev => ({ ...prev, daily_calorie_goal: recommended }));
+    }
+  }, [profile.height_cm, profile.weight_kg, profile.age, profile.gender, profile.activity_level, profile.weight_goal, profile.weight_change_rate]);
 
   const recommended = suggestOptimalMacros();
 
@@ -313,35 +315,40 @@ const Goals = () => {
                 {profile.weight_goal === 'maintain' && 'Maintenance calories to keep current weight'}
               </div>
             </div>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="mt-3"
-              onClick={updateCalorieGoal}
-            >
-              Use Recommended Calories
-            </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Calorie Goal */}
-      <Card className="shadow-soft">
+      {/* Calculated Calorie Goal */}
+      <Card className="shadow-soft bg-primary/5 border-primary/20">
         <CardHeader>
-          <CardTitle>Daily Calorie Goal</CardTitle>
-          <CardDescription>Your target calories per day</CardDescription>
+          <CardTitle className="flex items-center space-x-2 text-primary">
+            <Target className="h-5 w-5" />
+            <span>Your Daily Calorie Target</span>
+          </CardTitle>
+          <CardDescription>Automatically calculated based on your goals</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label htmlFor="calories">Calories</Label>
-            <Input
-              id="calories"
-              type="number"
-              value={profile.daily_calorie_goal}
-              onChange={(e) => setProfile({ ...profile, daily_calorie_goal: Number(e.target.value) })}
-              min="1000"
-              max="5000"
-            />
+          <div className="text-center space-y-4">
+            <div className="text-4xl font-bold text-primary">{profile.daily_calorie_goal}</div>
+            <div className="text-lg text-muted-foreground">calories per day</div>
+            <div className="text-sm space-y-1">
+              {profile.weight_goal === 'lose' && profile.weight_change_rate > 0 && (
+                <div className="text-destructive">
+                  Daily deficit: {Math.round((profile.weight_change_rate * 3500) / 7)} calories
+                </div>
+              )}
+              {profile.weight_goal === 'gain' && profile.weight_change_rate > 0 && (
+                <div className="text-green-600">
+                  Daily surplus: {Math.round((profile.weight_change_rate * 3500) / 7)} calories
+                </div>
+              )}
+              {profile.weight_goal === 'maintain' && (
+                <div className="text-muted-foreground">
+                  Maintenance calories to keep current weight
+                </div>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -20,7 +20,7 @@ interface UserProfile {
   gender?: string;
   activity_level: string;
   weight_goal: string; // 'lose', 'maintain', 'gain'
-  weight_change_rate: number; // pounds per week
+  weight_change_rate: number; // kg per week
 }
 
 const Goals = () => {
@@ -36,7 +36,7 @@ const Goals = () => {
     gender: 'male',
     activity_level: 'sedentary',
     weight_goal: 'maintain',
-    weight_change_rate: 0.5
+    weight_change_rate: 0.25
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -68,7 +68,7 @@ const Goals = () => {
         gender: data.gender || 'male',
         activity_level: data.activity_level || 'sedentary',
         weight_goal: data.weight_goal || 'maintain',
-        weight_change_rate: data.weight_change_rate || 0.5
+        weight_change_rate: data.weight_change_rate || 0.25
       });
     }
     setLoading(false);
@@ -134,12 +134,12 @@ const Goals = () => {
     
     const maintenanceCalories = bmr * (activityMultipliers[profile.activity_level as keyof typeof activityMultipliers] || 1.2);
     
-    // Adjust for weight goal (1 lb = 3500 calories)
+    // Adjust for weight goal (1 kg = 7700 calories)
     let calorieAdjustment = 0;
     if (profile.weight_goal === 'lose') {
-      calorieAdjustment = -(profile.weight_change_rate * 3500) / 7; // Daily deficit
+      calorieAdjustment = -(profile.weight_change_rate * 7700) / 7; // Daily deficit
     } else if (profile.weight_goal === 'gain') {
-      calorieAdjustment = (profile.weight_change_rate * 3500) / 7; // Daily surplus
+      calorieAdjustment = (profile.weight_change_rate * 7700) / 7; // Daily surplus
     }
     
     return Math.round(maintenanceCalories + calorieAdjustment);
@@ -154,11 +154,18 @@ const Goals = () => {
     };
   };
 
-  // Automatically update calorie goal when profile changes
+  // Automatically update calorie and macro goals when profile changes
   useEffect(() => {
     if (profile.height_cm && profile.weight_kg && profile.age) {
-      const recommended = calculateRecommendedCalories();
-      setProfile(prev => ({ ...prev, daily_calorie_goal: recommended }));
+      const recommendedCalories = calculateRecommendedCalories();
+      const recommendedMacros = suggestOptimalMacros();
+      setProfile(prev => ({ 
+        ...prev, 
+        daily_calorie_goal: recommendedCalories,
+        protein_goal: recommendedMacros.protein,
+        carbs_goal: recommendedMacros.carbs,
+        fat_goal: recommendedMacros.fat
+      }));
     }
   }, [profile.height_cm, profile.weight_kg, profile.age, profile.gender, profile.activity_level, profile.weight_goal, profile.weight_change_rate]);
 
@@ -285,7 +292,7 @@ const Goals = () => {
             
             {profile.weight_goal !== 'maintain' && (
               <div className="space-y-2">
-                <Label htmlFor="rate">Rate (lbs per week)</Label>
+                <Label htmlFor="rate">Rate (kg per week)</Label>
                 <Select 
                   value={profile.weight_change_rate.toString()} 
                   onValueChange={(value) => setProfile({ ...profile, weight_change_rate: Number(value) })}
@@ -294,11 +301,11 @@ const Goals = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0.25">0.25 lbs/week (slow)</SelectItem>
-                    <SelectItem value="0.5">0.5 lbs/week (moderate)</SelectItem>
-                    <SelectItem value="1">1 lb/week (fast)</SelectItem>
-                    <SelectItem value="1.5">1.5 lbs/week (aggressive)</SelectItem>
-                    <SelectItem value="2">2 lbs/week (very aggressive)</SelectItem>
+                    <SelectItem value="0.1">0.1 kg/week (slow)</SelectItem>
+                    <SelectItem value="0.25">0.25 kg/week (moderate)</SelectItem>
+                    <SelectItem value="0.5">0.5 kg/week (fast)</SelectItem>
+                    <SelectItem value="0.75">0.75 kg/week (aggressive)</SelectItem>
+                    <SelectItem value="1">1 kg/week (very aggressive)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -310,8 +317,8 @@ const Goals = () => {
             <div className="text-sm space-y-1">
               <div><strong>Recommended daily calories:</strong> {calculateRecommendedCalories()} cal</div>
               <div className="text-muted-foreground">
-                {profile.weight_goal === 'lose' && `${profile.weight_change_rate * 3500} calorie deficit per week`}
-                {profile.weight_goal === 'gain' && `${profile.weight_change_rate * 3500} calorie surplus per week`}
+                {profile.weight_goal === 'lose' && `${Math.round(profile.weight_change_rate * 7700)} calorie deficit per week`}
+                {profile.weight_goal === 'gain' && `${Math.round(profile.weight_change_rate * 7700)} calorie surplus per week`}
                 {profile.weight_goal === 'maintain' && 'Maintenance calories to keep current weight'}
               </div>
             </div>
@@ -335,12 +342,12 @@ const Goals = () => {
             <div className="text-sm space-y-1">
               {profile.weight_goal === 'lose' && profile.weight_change_rate > 0 && (
                 <div className="text-destructive">
-                  Daily deficit: {Math.round((profile.weight_change_rate * 3500) / 7)} calories
+                  Daily deficit: {Math.round((profile.weight_change_rate * 7700) / 7)} calories
                 </div>
               )}
               {profile.weight_goal === 'gain' && profile.weight_change_rate > 0 && (
                 <div className="text-green-600">
-                  Daily surplus: {Math.round((profile.weight_change_rate * 3500) / 7)} calories
+                  Daily surplus: {Math.round((profile.weight_change_rate * 7700) / 7)} calories
                 </div>
               )}
               {profile.weight_goal === 'maintain' && (
@@ -360,50 +367,33 @@ const Goals = () => {
           <CardDescription>Set your daily targets for protein, carbs, and fat</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="protein">Protein (g)</Label>
-              <Input
-                id="protein"
-                type="number"
-                value={profile.protein_goal}
-                onChange={(e) => setProfile({ ...profile, protein_goal: Number(e.target.value) })}
-                min="0"
-              />
-              <p className="text-xs text-muted-foreground">Suggested: {recommended.protein}g</p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="carbs">Carbohydrates (g)</Label>
-              <Input
-                id="carbs"
-                type="number"
-                value={profile.carbs_goal}
-                onChange={(e) => setProfile({ ...profile, carbs_goal: Number(e.target.value) })}
-                min="0"
-              />
-              <p className="text-xs text-muted-foreground">Suggested: {recommended.carbs}g</p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="fat">Fat (g)</Label>
-              <Input
-                id="fat"
-                type="number"
-                value={profile.fat_goal}
-                onChange={(e) => setProfile({ ...profile, fat_goal: Number(e.target.value) })}
-                min="0"
-              />
-              <p className="text-xs text-muted-foreground">Suggested: {recommended.fat}g</p>
+          <div className="bg-muted p-4 rounded-lg">
+            <h4 className="font-medium mb-3">Automatically Calculated Macros</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="text-center space-y-1">
+                <div className="text-2xl font-bold text-primary">{profile.protein_goal}g</div>
+                <div className="text-sm text-muted-foreground">Protein</div>
+                <div className="text-xs text-muted-foreground">{Math.round((profile.protein_goal * 4 / profile.daily_calorie_goal) * 100)}% of calories</div>
+              </div>
+              <div className="text-center space-y-1">
+                <div className="text-2xl font-bold text-primary">{profile.carbs_goal}g</div>
+                <div className="text-sm text-muted-foreground">Carbohydrates</div>
+                <div className="text-xs text-muted-foreground">{Math.round((profile.carbs_goal * 4 / profile.daily_calorie_goal) * 100)}% of calories</div>
+              </div>
+              <div className="text-center space-y-1">
+                <div className="text-2xl font-bold text-primary">{profile.fat_goal}g</div>
+                <div className="text-sm text-muted-foreground">Fat</div>
+                <div className="text-xs text-muted-foreground">{Math.round((profile.fat_goal * 9 / profile.daily_calorie_goal) * 100)}% of calories</div>
+              </div>
             </div>
           </div>
           
-          <div className="bg-muted p-4 rounded-lg">
-            <h4 className="font-medium mb-2">Macro Distribution</h4>
-            <div className="text-sm space-y-1">
-              <div>Protein: {Math.round((profile.protein_goal * 4 / profile.daily_calorie_goal) * 100)}% of calories</div>
-              <div>Carbs: {Math.round((profile.carbs_goal * 4 / profile.daily_calorie_goal) * 100)}% of calories</div>
-              <div>Fat: {Math.round((profile.fat_goal * 9 / profile.daily_calorie_goal) * 100)}% of calories</div>
+          <div className="bg-primary/5 border border-primary/20 p-4 rounded-lg">
+            <h4 className="font-medium mb-2 text-primary">Optimal Macro Distribution</h4>
+            <div className="text-sm space-y-1 text-muted-foreground">
+              <div>• <strong>Protein (25%):</strong> Essential for muscle maintenance and satiety</div>
+              <div>• <strong>Carbohydrates (45%):</strong> Primary energy source for daily activities</div>
+              <div>• <strong>Fat (30%):</strong> Important for hormone production and nutrient absorption</div>
             </div>
           </div>
         </CardContent>

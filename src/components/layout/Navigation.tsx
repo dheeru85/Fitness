@@ -19,6 +19,7 @@ const Navigation = () => {
   const navItems = [
     { path: '/', icon: Home, label: 'Dashboard' },
     { path: '/log-food', icon: PlusCircle, label: 'Log Food' },
+    { path: '/foods', icon: Apple, label: 'Foods' },
     { path: '/progress', icon: TrendingUp, label: 'Progress' },
     { path: '/goals', icon: Target, label: 'Goals' },
     { path: '/profile', icon: User, label: 'Profile' }

@@ -11,6 +11,7 @@ import LogFood from "./pages/LogFood";
 import Progress from "./pages/Progress";
 import Goals from "./pages/Goals";
 import Profile from "./pages/Profile";
+import Foods from "./pages/Foods";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -45,6 +46,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/log-food" element={<ProtectedRoute><LogFood /></ProtectedRoute>} />
+            <Route path="/foods" element={<ProtectedRoute><Foods /></ProtectedRoute>} />
             <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
             <Route path="/goals" element={<ProtectedRoute><Goals /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

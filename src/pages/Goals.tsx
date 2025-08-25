@@ -94,6 +94,8 @@ const Goals = () => {
           activity_level: profile.activity_level,
           weight_goal: profile.weight_goal,
           weight_change_rate: profile.weight_change_rate
+        }, {
+          onConflict: 'user_id'
         });
 
       if (error) throw error;

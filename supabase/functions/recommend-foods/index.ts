@@ -42,17 +42,23 @@ Focus on whole foods and provide 6-8 recommendations. Be specific about nutritio
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-5-nano-2025-08-07',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        temperature: 0.7,
-        max_tokens: 1000,
+        max_completion_tokens: 800,
       }),
     });
 
     if (!response.ok) {
+      const errorData = await response.text();
+      console.error('OpenAI API error details:', errorData);
+      
+      if (response.status === 429) {
+        throw new Error('Rate limit exceeded. Please try again in a few minutes.');
+      }
+      
       throw new Error(`OpenAI API error: ${response.statusText}`);
     }
 

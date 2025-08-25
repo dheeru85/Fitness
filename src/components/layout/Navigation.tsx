@@ -20,7 +20,6 @@ const Navigation = () => {
     { path: '/', icon: Home, label: 'Dashboard' },
     { path: '/log-food', icon: PlusCircle, label: 'Log Food' },
     { path: '/progress', icon: TrendingUp, label: 'Progress' },
-    { path: '/foods', icon: Apple, label: 'Foods' },
     { path: '/goals', icon: Target, label: 'Goals' },
     { path: '/profile', icon: User, label: 'Profile' }
   ];

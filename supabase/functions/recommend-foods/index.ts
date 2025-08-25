@@ -55,11 +55,23 @@ Focus on whole foods and provide 6-8 recommendations. Be specific about nutritio
       const errorData = await response.text();
       console.error('OpenAI API error details:', errorData);
       
+      // Parse error to check for specific error types
+      let errorInfo;
+      try {
+        errorInfo = JSON.parse(errorData);
+      } catch (e) {
+        errorInfo = { error: { message: errorData } };
+      }
+      
       if (response.status === 429) {
         throw new Error('Rate limit exceeded. Please try again in a few minutes.');
       }
       
-      throw new Error(`OpenAI API error: ${response.statusText}`);
+      if (errorInfo.error?.code === 'insufficient_quota') {
+        throw new Error('OpenAI API quota exceeded. Please check your billing details or try again later.');
+      }
+      
+      throw new Error(`OpenAI API error: ${errorInfo.error?.message || response.statusText}`);
     }
 
     const data = await response.json();

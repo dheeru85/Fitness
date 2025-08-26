@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { Search, Plus, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
+import MealProgress from '@/components/MealProgress';
 
 const LogFood = () => {
   const { user } = useAuth();
@@ -85,6 +86,9 @@ const LogFood = () => {
       setQuantity('100');
       setSearchQuery('');
       setSearchResults([]);
+      
+      // Refresh the page to update meal progress
+      window.location.reload();
     } catch (error) {
       toast({
         title: "Failed to log food",
@@ -116,6 +120,9 @@ const LogFood = () => {
         <h1 className="text-3xl font-bold">Log Your Food</h1>
         <p className="text-muted-foreground">Search and add foods to track your nutrition</p>
       </div>
+
+      {/* Meal Progress */}
+      <MealProgress />
 
       {/* Search Section */}
       <Card className="shadow-soft">

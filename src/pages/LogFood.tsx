@@ -130,7 +130,24 @@ const LogFood = () => {
           <CardTitle>Search Foods</CardTitle>
           <CardDescription>Search from the USDA food database</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Meal Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="meal-select">Logging for:</Label>
+            <Select value={mealType} onValueChange={setMealType}>
+              <SelectTrigger id="meal-select">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="breakfast">Breakfast</SelectItem>
+                <SelectItem value="lunch">Lunch</SelectItem>
+                <SelectItem value="dinner">Dinner</SelectItem>
+                <SelectItem value="snacks">Snacks</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Search Input */}
           <div className="flex space-x-2">
             <div className="flex-1">
               <Input

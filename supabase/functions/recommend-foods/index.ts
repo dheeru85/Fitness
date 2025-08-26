@@ -1,7 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,25 +35,25 @@ Focus on whole foods and provide 6-8 recommendations. Be specific about nutritio
 
     const userPrompt = `I'm looking for food recommendations that are high in ${nutritionFocus}. ${userGoals ? `My fitness goals are: ${userGoals}` : ''} Please recommend healthy, accessible foods that would help me meet my nutritional needs.`;
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const fullPrompt = `${systemPrompt}\n\n${userPrompt}`;
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${openAIApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-5-nano-2025-08-07',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        max_completion_tokens: 800,
+        contents: [{
+          parts: [{
+            text: fullPrompt
+          }]
+        }]
       }),
     });
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('OpenAI API error details:', errorData);
+      console.error('Gemini API error details:', errorData);
       
       // Parse error to check for specific error types
       let errorInfo;
@@ -67,22 +67,18 @@ Focus on whole foods and provide 6-8 recommendations. Be specific about nutritio
         throw new Error('Rate limit exceeded. Please try again in a few minutes.');
       }
       
-      if (errorInfo.error?.code === 'insufficient_quota') {
-        throw new Error('OpenAI API quota exceeded. Please check your billing details or try again later.');
-      }
-      
-      throw new Error(`OpenAI API error: ${errorInfo.error?.message || response.statusText}`);
+      throw new Error(`Gemini API error: ${errorInfo.error?.message || response.statusText}`);
     }
 
     const data = await response.json();
-    const generatedContent = data.choices[0].message.content;
+    const generatedContent = data.candidates[0].content.parts[0].text;
     
     // Parse the JSON response
     let recommendations;
     try {
       recommendations = JSON.parse(generatedContent);
     } catch (parseError) {
-      console.error('Error parsing OpenAI response:', parseError);
+      console.error('Error parsing Gemini response:', parseError);
       throw new Error('Failed to parse AI response');
     }
 

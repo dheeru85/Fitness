@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 import { PlusCircle, Target, TrendingUp, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
+import { WelcomeSetupModal } from '@/components/WelcomeSetupModal';
 
 interface DailySummary {
   calories: number;
@@ -37,13 +38,30 @@ const Dashboard = () => {
     fat_goal: 65
   });
   const [loading, setLoading] = useState(true);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   useEffect(() => {
     if (user) {
       fetchDailySummary();
       fetchUserGoals();
+      checkForProfileSetup();
     }
   }, [user]);
+
+  const checkForProfileSetup = async () => {
+    if (!user) return;
+    
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('age, height_cm, weight_kg, gender')
+      .eq('user_id', user.id)
+      .single();
+    
+    // Show welcome modal if user doesn't have basic profile info
+    if (!data || !data.age || !data.height_cm || !data.weight_kg || !data.gender) {
+      setShowWelcomeModal(true);
+    }
+  };
 
   const fetchDailySummary = async () => {
     if (!user) return;
@@ -99,7 +117,17 @@ const Dashboard = () => {
   const today = format(new Date(), 'EEEE, MMMM do, yyyy');
 
   return (
-    <div className="max-w-6xl mx-auto p-4 space-y-6">
+    <>
+      <WelcomeSetupModal 
+        open={showWelcomeModal} 
+        onClose={() => {
+          setShowWelcomeModal(false);
+          // Refresh goals after setup
+          fetchUserGoals();
+        }} 
+      />
+      
+      <div className="max-w-6xl mx-auto p-4 space-y-6">
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold">Good morning! 👋</h1>
         <p className="text-muted-foreground">{today}</p>
@@ -253,7 +281,8 @@ const Dashboard = () => {
           </div>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </>
   );
 };
 
